@@ -1,0 +1,38 @@
+name: release
+
+# v* のタグ（例: v1.0.0）を push すると、Windows 用バイナリをビルドして
+# GitHub Releases に添付する。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write     # Release の作成・アセット添付に必要
+  id-token: write     # キーレス署名用 OIDC
+  attestations: write # 来歴(provenance)の記録
+
+jobs:
+  build-windows:
+    runs-on: ubuntu-latest # クロスコンパイルするため Windows ランナーは不要
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26' # go.mod に合わせる
+
+      - name: Build Windows binary
+        run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o FolderCast.exe .
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: FolderCast.exe
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" FolderCast.exe \
+            --title "$GITHUB_REF_NAME" --generate-notes

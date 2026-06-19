@@ -1,0 +1,8 @@
+# ビルド成果物（go build で再生成可能なため追跡しない）
+/FolderCast
+/FolderCast.exe
+*.exe
+
+# OS / エディタ
+.DS_Store
+Thumbs.db
